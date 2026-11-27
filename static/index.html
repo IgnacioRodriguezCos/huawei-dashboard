@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Huawei Cloud — Consola móvil</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#243247;
+    --border:rgba(148,163,184,.14); --border2:rgba(148,163,184,.24);
+    --text:#e2e8f0; --muted:#94a3b8; --faint:#64748b;
+    --red:#ef4444; --red-soft:rgba(239,68,68,.14);
+    --ok:#4ade80; --ok-soft:rgba(74,222,128,.13);
+    --warn:#fbbf24; --warn-soft:rgba(251,191,36,.13);
+    --err:#f87171; --err-soft:rgba(248,113,113,.13);
+    --off:#94a3b8; --off-soft:rgba(148,163,184,.13);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{color-scheme:dark}
+  body{
+    background:var(--bg); color:var(--text); min-height:100vh;
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    font-size:14px; line-height:1.45;
+  }
+  #app{max-width:520px;margin:0 auto;padding:0 14px 28px}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  input,select{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:11px 12px;width:100%;outline:none;appearance:none}
+  input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+  svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+
+  /* ---------- login ---------- */
+  #login-view{display:none;max-width:400px;margin:8vh auto 0}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .brand .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#b91c1c,#ef4444);display:flex;align-items:center;justify-content:center;flex:none}
+  .brand .logo svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .brand h1{font-size:19px;font-weight:700;letter-spacing:-.02em}
+  .brand p{color:var(--muted);font-size:12.5px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px 2px;font-weight:500}
+  .sk-wrap{position:relative}
+  .sk-wrap button{position:absolute;right:6px;top:50%;transform:translateY(-50%);color:var(--faint);padding:6px}
+  .row{display:flex;gap:10px;align-items:center}
+  .remember{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin:4px 0 14px;cursor:pointer;user-select:none}
+  .remember input{width:16px;height:16px;accent-color:var(--red);padding:0}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:11px;font-weight:600;font-size:14.5px;transition:opacity .15s}
+  .btn:active{opacity:.75}
+  .btn-primary{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff}
+  .btn-ghost{background:var(--card2);border:1px solid var(--border2);color:var(--text);margin-top:9px}
+  .btn[disabled]{opacity:.55;pointer-events:none}
+  .banner{display:none;align-items:flex-start;gap:9px;background:var(--err-soft);border:1px solid rgba(248,113,113,.3);color:#fecaca;border-radius:10px;padding:11px 12px;font-size:12.5px;margin-bottom:14px;word-break:break-word}
+  .banner.show{display:flex}
+  .qr-block{margin-top:16px;text-align:center;color:var(--muted);font-size:12px}
+  .qr-block svg{width:118px;height:118px;background:rgba(255,255,255,.06);border-radius:10px;padding:8px;margin-bottom:6px}
+
+  /* ---------- header ---------- */
+  #dash-view{display:none}
+  header{position:sticky;top:0;z-index:20;background:rgba(15,23,42,.88);backdrop-filter:blur(10px);margin:0 -14px;padding:10px 14px 12px;border-bottom:1px solid var(--border)}
+  .h-row{display:flex;align-items:center;gap:10px}
+  .h-title{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15.5px;letter-spacing:-.01em;flex:1;min-width:0}
+  .h-title .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#b91c1c,#ef4444);display:flex;align-items:center;justify-content:center;flex:none}
+  .h-title .logo svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .h-title .sub{color:var(--faint);font-size:11px;font-weight:400;display:block;line-height:1.1}
+  .icon-btn{width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+  .icon-btn:active{background:var(--card)}
+  .icon-btn.spin svg.ic{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  select.region-sel{width:auto;padding:5px 26px 5px 10px;font-size:12px;font-weight:600;color:var(--red);background:var(--red-soft);border-color:rgba(239,68,68,.3);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23ef4444' fill='none' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+
+  /* ---------- summary ---------- */
+  .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:14px 0 12px}
+  .sum-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:11px 12px;cursor:pointer}
+  .sum-card.sel{border-color:rgba(239,68,68,.45);box-shadow:0 0 0 3px var(--red-soft)}
+  .sum-card .lbl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .sum-card .num{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:3px}
+  .sum-card .det{font-size:11px;color:var(--faint)}
+  .num.ok{color:var(--ok)} .num.warn{color:var(--warn)} .num.err{color:var(--err)}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;margin-bottom:13px}
+  .tabs button{flex:1;padding:9px 4px;border-radius:9px;color:var(--muted);font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px}
+  .tabs button.on{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border2)}
+  .tabs button .badge{background:var(--red-soft);color:var(--red);font-size:10.5px;padding:1px 6px;border-radius:99px;font-weight:700}
+
+  /* ---------- cards de recursos ---------- */
+  .section{display:none}
+  .section.on{display:block}
+  .res-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:10px}
+  .res-head{display:flex;align-items:flex-start;gap:9px}
+  .res-name{font-weight:650;font-size:14px;letter-spacing:-.01em;flex:1;min-width:0;word-break:break-word}
+  .res-sub{color:var(--muted);font-size:11.5px;margin-top:3px;word-break:break-word}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;letter-spacing:.02em;white-space:nowrap;flex:none}
+  .pill .dot{width:6px;height:6px;border-radius:99px;background:currentColor}
+  .pill.ok{color:var(--ok);background:var(--ok-soft)} .pill.warn{color:var(--warn);background:var(--warn-soft)}
+  .pill.err{color:var(--err);background:var(--err-soft)} .pill.off{color:var(--off);background:var(--off-soft)}
+  .engine{display:inline-block;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:2px 7px;border-radius:6px;margin-top:6px}
+
+  .metric{margin-top:11px}
+  .metric .m-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .metric .m-val{font-weight:700;color:var(--text)}
+  .m-val.ok{color:var(--ok)} .m-val.warn{color:var(--warn)} .m-val.err{color:var(--err)}
+  .track{height:6px;border-radius:99px;background:rgba(148,163,184,.12);overflow:hidden}
+  .fill{height:100%;border-radius:99px;background:var(--ok);transition:width .5s ease}
+  .fill.warn{background:var(--warn)} .fill.err{background:var(--err)}
+  .m-age{font-size:10px;color:var(--faint);text-align:right;margin-top:3px}
+
+  .sec-error{display:flex;gap:9px;background:var(--err-soft);border:1px solid rgba(248,113,113,.3);border-radius:11px;padding:11px 12px;color:#fecaca;font-size:12px;margin-bottom:10px;word-break:break-word}
+  .empty{text-align:center;color:var(--faint);padding:34px 10px;font-size:12.5px}
+  .empty svg.ic{width:26px;height:26px;stroke:var(--faint);display:block;margin:0 auto 8px}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:18px;text-align:center;color:var(--faint);font-size:11px}
+  .auto-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
+  .switch{width:34px;height:20px;border-radius:99px;background:var(--card2);border:1px solid var(--border2);position:relative;transition:background .2s}
+  .switch::after{content:"";position:absolute;width:14px;height:14px;border-radius:99px;background:var(--muted);top:2px;left:2px;transition:left .2s,background .2s}
+  .switch.on{background:var(--red-soft);border-color:rgba(239,68,68,.4)}
+  .switch.on::after{left:16px;background:var(--red)}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#0b1222;color:var(--text);border:1px solid var(--border2);border-radius:12px;padding:11px 16px;font-size:12.5px;max-width:88vw;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:transform .25s ease;z-index:50}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .loading-block{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--faint);padding:40px 0;font-size:12.5px}
+  .loading-block svg.ic{animation:spin .8s linear infinite}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= LOGIN ================= -->
+  <div id="login-view">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2l8 4v5c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V6l8-4z"/></svg></div>
+      <div>
+        <h1>Huawei Cloud</h1>
+        <p>Consola móvil — ECS, RDS y VPN</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="banner" id="login-error"><svg class="ic" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span id="login-error-txt"></span></div>
+      <div id="saved-cta" style="display:none">
+        <button class="btn btn-primary" id="btn-saved">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          Conectar con credenciales guardadas
+        </button>
+        <button class="btn btn-ghost" id="btn-other">Usar otras credenciales</button>
+      </div>
+      <div id="login-form">
+        <div class="field"><label>Access Key (AK)</label><input id="ak" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AKLT..."></div>
+        <div class="field"><label>Secret Key (SK)</label>
+          <div class="sk-wrap">
+            <input id="sk" type="password" autocomplete="off" spellcheck="false" placeholder="••••••••••••">
+            <button id="sk-toggle" type="button" aria-label="Mostrar SK"><svg class="ic" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="field"><label>Región</label><select id="region"></select></div>
+        <label class="remember"><input type="checkbox" id="remember"> Recordar en este equipo (se guarda sin cifrar)</label>
+        <button class="btn btn-primary" id="btn-connect">Conectar</button>
+      </div>
+    </div>
+    <div class="qr-block" id="qr-block" style="display:none"></div>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div id="dash-view">
+    <header>
+      <div class="h-row">
+        <div class="h-title">
+          <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2l8 4v5c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V6l8-4z"/></svg></div>
+          <div style="min-width:0">Huawei Cloud<span class="sub" id="h-sub">—</span></div>
+        </div>
+        <select class="region-sel" id="region-h"></select>
+        <button class="icon-btn" id="btn-refresh" aria-label="Actualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.4M21 3v6h-6"/></svg></button>
+        <button class="icon-btn" id="btn-logout" aria-label="Cerrar sesión"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+      </div>
+    </header>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="tabs" id="tabs">
+      <button data-tab="ecs" class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/></svg>Servidores <span class="badge" id="badge-ecs"></span></button>
+      <button data-tab="rds"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Bases de datos <span class="badge" id="badge-rds"></span></button>
+      <button data-tab="vpn"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l8 4v5c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>VPN <span class="badge" id="badge-vpn"></span></button>
+    </div>
+
+    <div class="section on" id="sec-ecs"></div>
+    <div class="section" id="sec-rds"></div>
+    <div class="section" id="sec-vpn"></div>
+
+    <footer>
+      <div class="auto-row"><div class="switch on" id="auto-sw" role="switch"></div><span>Auto-actualizar cada 30 s</span></div>
+      <div id="foot-info">—</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ============ estado global ============ */
+const S = {
+  view: "boot", sid: localStorage.getItem("hd_sid") || null,
+  region: null, projectId: null, maskedAk: null,
+  tab: "ecs", auto: localStorage.getItem("hd_auto") !== "0",
+  memCreds: null,        // ak/sk tipeados en esta sesión (solo memoria, nunca localStorage)
+  hasSaved: false, data: null, errors: [], timer: null, fetching: false,
+};
+const $ = (id) => document.getElementById(id);
+const REGION_NAMES = {"la-south-2":"Santiago","la-north-2":"México","sa-brazil-1":"São Paulo","na-mexico-1":"México","af-south-1":"Johannesburgo","ap-southeast-1":"Singapur","cn-north-4":"Pekín","cn-east-3":"Shanghái","cn-south-1":"Guangzhou","eu-west-101":"París"};
+const regionName = (r) => REGION_NAMES[r] ? r + " · " + REGION_NAMES[r] : r;
+
+window.addEventListener("error", (e) => S.errors.push("JS: " + e.message));
+window.addEventListener("unhandledrejection", (e) => S.errors.push("Promise: " + e.reason));
+
+/* ============ helpers ============ */
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3400); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function ago(tsMs) {
+  if (!tsMs) return "";
+  const min = Math.max(0, Math.round((Date.now() - tsMs) / 60000));
+  return min < 1 ? "hace instantes" : min === 1 ? "hace 1 min" : `hace ${min} min`;
+}
+const STATUS_MAP = {
+  ecs: { ACTIVE:["ok","Activa"], SHUTOFF:["off","Detenida"], ERROR:["err","Error"], BUILD:["warn","Creando"], REBOOT:["warn","Reiniciando"], HARD_REBOOT:["warn","Reiniciando"], MIGRATING:["warn","Migrando"], REBUILD:["warn","Reconstruyendo"], RESIZE:["warn","Redimensionando"], DELETED:["off","Eliminada"], FROZEN:["err","Congelada"] },
+  rds: { ACTIVE:["ok","Activa"], BUILDING:["warn","Creando"], REBOOTING:["warn","Reiniciando"], MODIFYING:["warn","Modificando"], DISK_FULL:["err","Disco lleno"], ERROR:["err","Error"], FAILED:["err","Fallida"], FROZEN:["err","Congelada"] },
+  vpn: { ACTIVE:["ok","Activa"], DOWN:["err","Caída"], NORMAL:["ok","Normal"], BUILDING:["warn","Creando"], ERROR:["err","Error"], FROZEN:["err","Congelada"], PENDING:["warn","Pendiente"] },
+};
+function pill(kind, status) {
+  const m = (STATUS_MAP[kind] || {})[(status || "").toUpperCase()] || ["warn", status || "—"];
+  return `<span class="pill ${m[0]}"><span class="dot"></span>${esc(m[1])}</span>`;
+}
+function barClass(pct) { return pct == null ? "" : pct >= 85 ? "err" : pct >= 70 ? "warn" : "ok"; }
+function metricRow(label, pct, age, note) {
+  if (pct == null) return `<div class="metric"><div class="m-head"><span>${label}</span><span class="m-val" style="color:var(--faint)">${esc(note || "s/ datos")}</span></div></div>`;
+  const c = barClass(pct);
+  return `<div class="metric"><div class="m-head"><span>${label}</span><span class="m-val ${c}">${pct}%</span></div>
+    <div class="track"><div class="fill ${c}" style="width:${Math.min(100, pct)}%"></div></div>
+    <div class="m-age">${esc(age || "")}</div></div>`;
+}
+
+/* ============ API ============ */
+async function api(path, opts) {
+  const r = await fetch(path, opts ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(opts) } : undefined);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+
+/* ============ login ============ */
+async function boot() {
+  try {
+    const st = await api("/api/status");
+    S.hasSaved = st.has_saved;
+    const rg = await api("/api/regions");
+    fillRegions($("region"), rg.regions, rg.default);
+    fillRegions($("region-h"), rg.regions, null);
+    loadLanInfo();
+    if (st.connected && st.sid) { S.sid = st.sid; enterDash(st.region, st.masked_ak); return; }
+    showLogin();
+  } catch (e) { S.errors.push("boot: " + e.message); showLogin(); }
+}
+function fillRegions(sel, regions, def) {
+  sel.innerHTML = regions.map(r => `<option value="${esc(r)}">${esc(regionName(r))}</option>`).join("");
+  if (def) sel.value = def;
+}
+async function loadLanInfo() {
+  try {
+    const li = await api("/api/lan-info");
+    if (li.qr_svg && li.urls && li.urls.length) {
+      $("qr-block").innerHTML = `<div style="margin-bottom:4px">Abrí el dashboard en tu celular (misma red Wi-Fi)</div>${li.qr_svg}<div style="color:var(--faint);word-break:break-all">${esc(li.urls[0])}</div>`;
+      $("qr-block").style.display = "block";
+    }
+  } catch (e) { /* informativo */ }
+}
+function showLogin() {
+  S.view = "login";
+  $("dash-view").style.display = "none";
+  $("login-view").style.display = "block";
+  if (S.hasSaved) { $("saved-cta").style.display = "block"; $("login-form").style.display = "none"; }
+}
+function showLoginForm() { $("saved-cta").style.display = "none"; $("login-form").style.display = "block"; }
+function loginError(msg) { $("login-error-txt").textContent = msg; $("login-error").classList.add("show"); }
+async function connect(payload) {
+  $("btn-connect").disabled = $("btn-saved").disabled = true;
+  try {
+    const r = await api("/api/connect", payload);
+    S.sid = r.sid; localStorage.setItem("hd_sid", r.sid);
+    S.region = r.region; S.projectId = r.project_id; S.maskedAk = r.masked_ak;
+    if (payload.ak) S.memCreds = { ak: payload.ak, sk: payload.sk };
+    enterDash(r.region, r.masked_ak);
+  } catch (e) {
+    loginError(e.message);
+  } finally { $("btn-connect").disabled = $("btn-saved").disabled = false; }
+}
+
+/* ============ dashboard ============ */
+function enterDash(region, maskedAk) {
+  S.view = "dash"; S.region = region;
+  $("login-view").style.display = "none";
+  $("dash-view").style.display = "block";
+  $("h-sub").textContent = `${regionName(region)} · ${maskedAk || ""}`;
+  $("region-h").value = region;
+  setTab(localStorage.getItem("hd_tab") || "ecs");
+  setAuto(S.auto);
+  fetchData(true);
+}
+function setTab(tab) {
+  S.tab = tab; localStorage.setItem("hd_tab", tab);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll(".section").forEach(s => s.classList.toggle("on", s.id === "sec-" + tab));
+  document.querySelectorAll(".sum-card").forEach(c => c.classList.toggle("sel", c.dataset.tab === tab));
+}
+function setAuto(on) {
+  S.auto = on; localStorage.setItem("hd_auto", on ? "1" : "0");
+  $("auto-sw").classList.toggle("on", on);
+  clearInterval(S.timer);
+  if (on) S.timer = setInterval(() => { if (!document.hidden && !S.fetching) fetchData(true); }, 30000);
+}
+async function fetchData(force) {
+  if (!S.sid || S.fetching) return;
+  S.fetching = true; $("btn-refresh").classList.add("spin");
+  try {
+    const d = await api(`/api/data?sid=${encodeURIComponent(S.sid)}${force ? "&refresh=1" : ""}`);
+    S.data = d; render(d);
+  } catch (e) {
+    if (/sesión/i.test(e.message)) { toast("Sesión expirada"); logout(); }
+    else toast(e.message);
+  } finally { S.fetching = false; $("btn-refresh").classList.remove("spin"); }
+}
+
+/* ============ render ============ */
+function render(d) {
+  const ecs = d.ecs?.items || [], rds = d.rds?.items || [], vpn = d.vpn?.items || [];
+  const ecsAlert = ecs.filter(e => e.status !== "ACTIVE" || (e.cpu_pct != null && e.cpu_pct >= 85) || (e.mem_pct != null && e.mem_pct >= 85)).length;
+  const rdsAlert = rds.filter(x => !["ACTIVE"].includes((x.status || "").toUpperCase())).length;
+  const vpnDown = vpn.filter(x => !["ACTIVE", "NORMAL"].includes((x.status || "").toUpperCase())).length;
+  const numCls = (n) => n === 0 ? "ok" : "err";
+  $("summary").innerHTML = `
+    <div class="sum-card" data-tab="ecs"><div class="lbl"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></svg>Servidores</div>
+      <div class="num ${numCls(ecsAlert)}">${ecs.length}</div><div class="det">${ecsAlert ? ecsAlert + " con alerta(s)" : "todas OK"}</div></div>
+    <div class="sum-card" data-tab="rds"><div class="lbl"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/></svg>Bases de datos</div>
+      <div class="num ${numCls(rdsAlert)}">${rds.length}</div><div class="det">${rdsAlert ? rdsAlert + " con alerta(s)" : "todas OK"}</div></div>
+    <div class="sum-card" data-tab="vpn"><div class="lbl"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="M12 2l8 4v5c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V6l8-4z"/></svg>VPN</div>
+      <div class="num ${numCls(vpnDown)}">${vpn.length}</div><div class="det">${vpnDown ? vpnDown + " caída(s)" : "todas OK"}</div></div>`;
+  document.querySelectorAll(".sum-card").forEach(c => c.onclick = () => setTab(c.dataset.tab));
+  $("badge-ecs").textContent = ecsAlert || ""; $("badge-rds").textContent = rdsAlert || ""; $("badge-vpn").textContent = vpnDown || "";
+  renderEcs(d); renderRds(d); renderVpn(d);
+  const dur = d.duration_ms != null ? ` · ${d.duration_ms} ms` : "";
+  const hhmmss = ((d.fetched_at || "").split("T")[1] || "").slice(0, 8);
+  $("foot-info").textContent = `Proyecto ${d.project_id || "—"} · actualizado ${hhmmss}${dur}`;
+}
+function secError(msg) { return `<div class="sec-error"><svg class="ic" style="flex:none" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>${esc(msg)}</span></div>`; }
+function emptyBox(msg) { return `<div class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>${esc(msg)}</div>`; }
+
+function renderEcs(d) {
+  const el = $("sec-ecs");
+  const err = d.ecs?.error || (d.metrics_error ? `${d.metrics_error} (se muestran las VM sin métricas)` : null);
+  const items = d.ecs?.items || [];
+  let html = err ? secError(err) : "";
+  if (!items.length && !err) html += emptyBox("No hay servidores ECS en esta región");
+  for (const e of items) {
+    const age = e.metric_ts ? ago(e.metric_ts) : "";
+    const cpuNote = e.status !== "ACTIVE" ? "detenida" : "s/ datos";
+    const memNote = e.status !== "ACTIVE" ? "detenida" : (e.cpu_pct != null ? "s/ agente" : "s/ datos");
+    html += `<div class="res-card">
+      <div class="res-head"><div class="res-name">${esc(e.name)}<div class="res-sub">${esc([e.az, e.vcpus ? e.vcpus + " vCPU" : null, e.ram_gb ? e.ram_gb + " GB RAM" : null, e.private_ip].filter(Boolean).join(" · "))}</div></div>${pill("ecs", e.status)}</div>
+      ${metricRow("Procesador (CPU)", e.cpu_pct, age, cpuNote)}
+      ${metricRow("Memoria (RAM)", e.mem_pct, age, memNote)}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+function renderRds(d) {
+  const el = $("sec-rds"), items = d.rds?.items || [], err = d.rds?.error;
+  let html = err ? secError(err) : "";
+  if (!items.length && !err) html += emptyBox("No hay bases de datos RDS en esta región");
+  for (const i of items) {
+    const specs = [i.cpu ? i.cpu + " vCPU" : null, i.mem_gb ? i.mem_gb + " GB" : null, i.volume_gb ? `${i.volume_gb} GB ${i.volume_type || ""}` : null].filter(Boolean).join(" · ");
+    const net = [i.ip ? `${i.ip}:${i.port || ""}` : null, i.ha_mode ? "HA " + i.ha_mode : null, i.ssl === true ? "SSL" : null].filter(Boolean).join(" · ");
+    const used = i.storage_used_gb != null && i.volume_gb ? `<div class="metric"><div class="m-head"><span>Almacenamiento usado</span><span class="m-val ${barClass(i.storage_used_gb / i.volume_gb * 100)}">${i.storage_used_gb} / ${i.volume_gb} GB</span></div>
+      <div class="track"><div class="fill ${barClass(i.storage_used_gb / i.volume_gb * 100)}" style="width:${Math.min(100, i.storage_used_gb / i.volume_gb * 100)}%"></div></div></div>` : "";
+    html += `<div class="res-card">
+      <div class="res-head"><div class="res-name">${esc(i.name)}<div class="res-sub">${esc(specs)}${net ? `<div class="res-sub">${esc(net)}</div>` : ""}</div></div>${pill("rds", i.status)}</div>
+      <span class="engine">${esc((i.engine || "?") + " " + (i.engine_version || ""))}</span>${used}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+function renderVpn(d) {
+  const el = $("sec-vpn"), items = d.vpn?.items || [], gws = d.vpn?.gateways || [], err = d.vpn?.error;
+  const gwName = (id) => (gws.find(g => g.id === id) || {}).name;
+  let html = err ? secError(err) : "";
+  if (!items.length && !err) html += emptyBox("No hay conexiones VPN en esta región");
+  for (const v of items) {
+    const sub = [v.vgw_ip ? "gateway " + v.vgw_ip : null, v.peer_subnets?.length ? "remoto " + v.peer_subnets.join(", ") : null].filter(Boolean).join(" · ");
+    const tun = v.tunnel_local && v.tunnel_peer ? `Túnel ${v.tunnel_local} ↔ ${v.tunnel_peer}` : "";
+    html += `<div class="res-card">
+      <div class="res-head"><div class="res-name">${esc(v.name)}${gwName(v.vgw_id) ? `<div class="res-sub">gateway: ${esc(gwName(v.vgw_id))}</div>` : ""}<div class="res-sub">${esc(sub)}</div></div>${pill("vpn", v.status)}</div>
+      ${tun || v.style ? `<div class="res-sub" style="margin-top:8px">${esc([tun, v.style, v.ha_role].filter(Boolean).join(" · "))}</div>` : ""}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+/* ============ acciones ============ */
+function logout() {
+  api("/api/disconnect", { sid: S.sid }).catch(() => {});
+  localStorage.removeItem("hd_sid");
+  S.sid = null; S.data = null; S.memCreds = null;
+  clearInterval(S.timer);
+  showLogin();
+}
+$("btn-connect").onclick = () => {
+  const ak = $("ak").value.trim(), sk = $("sk").value.trim();
+  if (!ak || !sk) return loginError("Completá tu Access Key y Secret Key.");
+  loginErrorHide();
+  connect({ ak, sk, region: $("region").value, remember: $("remember").checked });
+};
+function loginErrorHide() { $("login-error").classList.remove("show"); }
+$("btn-saved").onclick = () => { loginErrorHide(); connect({ use_saved: true }); };
+$("btn-other").onclick = showLoginForm;
+$("sk-toggle").onclick = () => { const i = $("sk"); i.type = i.type === "password" ? "text" : "password"; };
+$("btn-logout").onclick = logout;
+$("btn-refresh").onclick = () => fetchData(true);
+$("auto-sw").onclick = () => setAuto(!S.auto);
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$("region-h").onchange = async (ev) => {
+  const newRegion = ev.target.value;
+  if (newRegion === S.region) return;
+  try {
+    const payload = S.memCreds ? { ...S.memCreds, region: newRegion } : { use_saved: true, region: newRegion };
+    const r = await api("/api/connect", payload);
+    S.sid = r.sid; localStorage.setItem("hd_sid", r.sid);
+    enterDash(r.region, r.masked_ak);
+    toast("Región cambiada a " + newRegion);
+  } catch (e) {
+    ev.target.value = S.region;
+    toast(e.message.includes("No hay credenciales") ? "Guardá las credenciales para cambiar de región sin salir" : e.message);
+  }
+};
+
+/* ============ debug (verificación) ============ */
+window.__debug = () => ({
+  view: S.view, sid: S.sid, region: S.region, project_id: S.projectId, tab: S.tab,
+  auto: S.auto, fetching: S.fetching, has_saved: S.hasSaved,
+  regions_loaded: $("region").options.length,
+  counts: S.data ? { ecs: S.data.ecs?.items?.length || 0, rds: S.data.rds?.items?.length || 0, vpn: S.data.vpn?.items?.length || 0 } : null,
+  errors: S.errors,
+});
+
+boot();
+</script>
+</body>
+</html>
