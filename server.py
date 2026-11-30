@@ -53,6 +53,12 @@ from huaweicloudsdkces.v2.model.batch_list_specified_metric_data_request_body im
 )
 from huaweicloudsdkces.v2.region.ces_region import CesRegion
 
+# CES v1 (API clásica metric_data): fallback para regiones donde la v2 batch
+# no está implementada (ces.0094 / 501 Not Implemented, p. ej. la-south-2).
+from huaweicloudsdkces.v1.ces_client import CesClient as CesV1Client
+from huaweicloudsdkces.v1.model.show_metric_data_request import ShowMetricDataRequest
+from huaweicloudsdkces.v1.region.ces_region import CesRegion as CesV1Region
+
 logging.basicConfig(level=logging.WARNING)
 for noisy in ("huaweicloudsdkcore", "urllib3", "requests"):
     logging.getLogger(noisy).setLevel(logging.ERROR)
@@ -132,6 +138,7 @@ class Session:
         self.snapshot_ts = 0.0
         self.clients: dict[str, object] = {}
         self.pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="ces")
+        self.ces_v1_only = False  # se activa si la región no implementa la API batch v2
 
     def client(self, key: str):
         if key not in self.clients:
@@ -155,6 +162,11 @@ class Session:
                 .with_http_config(_http_config())
                 .with_credentials(self.creds)
                 .with_region(_region(CesRegion, self.region, "ces"))
+                .build(),
+                "cesv1": lambda: CesV1Client.new_builder()
+                .with_http_config(_http_config())
+                .with_credentials(self.creds)
+                .with_region(_region(CesV1Region, self.region, "ces"))
                 .build(),
             }
             self.clients[key] = builders[key]()
@@ -334,26 +346,68 @@ def _ces_window(sess: Session, instance_id: str, metric_name: str, t_from: int, 
     return [(int(ts), float(v)) for ts, v in points if ts is not None and v is not None]
 
 
+def _is_not_implemented(exc: Exception) -> bool:
+    """ces.0094 / 501: la región no implementa la API batch v2 de CES."""
+    code = str(_g(exc, "error_code") or "")
+    status = str(_g(exc, "status_code") or _g(exc, "http_status_code") or "")
+    msg = str(exc).lower()
+    return "0094" in code or status == "501" or "not implemented" in msg
+
+
+def _query_metric_v1(sess: Session, instance_id: str, metric_name: str) -> tuple[float | None, int | None]:
+    """API clásica v1 (GET /V1.0/{project_id}/metric_data): datos crudos
+    (period=1) en una ventana de 10 min — cubre tanto el dato por minuto del
+    agente como el quinceminal de las VMs sin agente, sin límite de ventana."""
+    now = int(time.time() * 1000)
+    resp = sess.client("cesv1").show_metric_data(
+        ShowMetricDataRequest(
+            namespace="SYS.ECS",
+            metric_name=metric_name,
+            dim_0=f"instance_id,{instance_id}",
+            _from=now - 10 * 60 * 1000,
+            to=now,
+            period=1,
+            filter="average",
+        )
+    )
+    points = [(_g(p, "timestamp"), _g(p, "average")) for p in (_g(resp, "datapoints") or [])]
+    points = [(int(ts), float(v)) for ts, v in points if ts is not None and v is not None]
+    if not points:
+        return None, None
+    ts, val = max(points, key=lambda x: x[0])
+    return round(val, 1), ts
+
+
 def _query_metric(sess: Session, instance_id: str, metric_name: str, fallback: bool = False) -> tuple[float | None, int | None]:
     """Último datapoint (valor %, timestamp ms) de una métrica CES de una ECS.
 
+    Usa la API batch v2; si la región no la implementa (ces.0094 / 501,
+    p. ej. la-south-2), conmuta la sesión entera a la API v1 clásica.
     Con fallback: si la ventana principal (~5 min) viene vacía, se consulta la
     ventana anterior. Las VMs SIN agente reportan cpu_util cada 5 min, y ese
     datapoint puede caer apenas fuera de la ventana — sin esto la tarjeta
     mostraría "s/ datos" aunque CES tenga el dato.
     """
-    now = int(time.time() * 1000)
-    points = _ces_window(sess, instance_id, metric_name, now - CES_WINDOW_MS + 1000, now)
-    if not points and fallback:
-        points = _ces_window(
-            sess, instance_id, metric_name,
-            now - 2 * CES_WINDOW_MS + 2000,
-            now - CES_WINDOW_MS + 1000,
-        )
-    if not points:
-        return None, None
-    ts, val = max(points, key=lambda x: x[0])
-    return round(float(val), 1), int(ts)
+    if not sess.ces_v1_only:
+        try:
+            now = int(time.time() * 1000)
+            points = _ces_window(sess, instance_id, metric_name, now - CES_WINDOW_MS + 1000, now)
+            if not points and fallback:
+                points = _ces_window(
+                    sess, instance_id, metric_name,
+                    now - 2 * CES_WINDOW_MS + 2000,
+                    now - CES_WINDOW_MS + 1000,
+                )
+            if not points:
+                return None, None
+            ts, val = max(points, key=lambda x: x[0])
+            return round(val, 1), int(ts)
+        except Exception as exc:
+            if _is_not_implemented(exc):
+                sess.ces_v1_only = True
+            else:
+                raise
+    return _query_metric_v1(sess, instance_id, metric_name)
 
 
 def _fetch_metrics(sess: Session, ecs_list: list[dict]) -> None:
