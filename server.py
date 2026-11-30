@@ -556,7 +556,11 @@ def _qr_svg(data: str) -> str | None:
 
 @app.get("/api/lan-info")
 def api_lan_info():
-    urls = _lan_urls()
+    # El QR "abrir en el celular" solo sirve con acceso local por IP/localhost.
+    # Detrás de un dominio (p. ej. Render) mostraría la IP interna del pod.
+    host = (request.host or "").split(":")[0]
+    local_access = host == "localhost" or host.replace(".", "").isdigit()
+    urls = _lan_urls() if local_access else []
     return jsonify(
         {
             "port": PORT,

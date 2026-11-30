@@ -19,6 +19,16 @@ py -3.11 server.py
 - `static/index.html` — dashboard mobile-first (slate + rojo, Inter), auto-refresh 30 s, cambio de región desde el header.
 - `config.json` — se crea solo si marcas "Recordar en este equipo" (AK/SK **sin cifrar**; está en `.gitignore`).
 
+## Deploy (Render)
+
+Es un **Web Service** (Flask + SDKs de Huawei), no un static site. El repo trae `render.yaml` listo:
+
+- Build: `pip install -r requirements.txt`
+- Start: `gunicorn --workers 1 server:app` — 1 worker sí o sí: las sesiones AK/SK viven en memoria del proceso
+- Python 3.11 fijado vía `PYTHON_VERSION` (mismo intérprete probado localmente)
+
+Caveats en la nube: el plan free se apaga con inactividad y el filesystem es efímero (sesiones y `config.json` se pierden al reiniciar el pod), y el formulario de AK/SK queda expuesto a internet — para uso personal, considerá protegerlo (p. ej. `X-Forwarded-For` no basta; Render permite "Require authentication" en el plan pago o un reverse proxy con auth).
+
 ## Notas
 
 - La métrica de **memoria** requiere el agente de CES (uniagent/telescope) instalado en la VM; si no está, la tarjeta muestra "s/ agente".

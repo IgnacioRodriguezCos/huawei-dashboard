@@ -1,0 +1,13 @@
+# Deploy en Render (Web Service: Flask + SDKs Huawei, no es un static site).
+# OJO: gunicorn con 1 worker sí o sí — las sesiones AK/SK viven en memoria
+# del proceso; con más workers cada uno tendría sesiones separadas.
+services:
+  - type: web
+    name: huawei-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 server:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
