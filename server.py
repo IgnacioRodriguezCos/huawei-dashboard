@@ -317,22 +317,39 @@ def _fetch_vpn(sess: Session) -> tuple[list[dict], list[dict]]:
     return conns, gateways
 
 
-def _query_metric(sess: Session, instance_id: str, metric_name: str) -> tuple[float | None, int | None]:
-    """Último datapoint (valor %, timestamp ms) de una métrica CES de una ECS."""
-    now = int(time.time() * 1000)
+def _ces_window(sess: Session, instance_id: str, metric_name: str, t_from: int, t_to: int) -> list[tuple[int, float]]:
+    """Datapoints (ts, valor) de una métrica CES dentro de una ventana ≤ 5 min."""
     body = BatchListSpecifiedMetricDataRequestBody(
         namespace="SYS.ECS",
         metric_name=metric_name,
         metric_dimension=f"instance_id,{instance_id}",
-        _from=now - CES_WINDOW_MS + 1000,
-        to=now,
+        _from=t_from,
+        to=t_to,
         limit=100,
     )
     resp = sess.client("ces").batch_list_specified_metric_data(
         BatchListSpecifiedMetricDataRequest(body=body)
     )
     points = [(_g(p, "timestamp"), _g(p, "value")) for p in (_g(resp, "data_points") or [])]
-    points = [(ts, v) for ts, v in points if v is not None]
+    return [(int(ts), float(v)) for ts, v in points if ts is not None and v is not None]
+
+
+def _query_metric(sess: Session, instance_id: str, metric_name: str, fallback: bool = False) -> tuple[float | None, int | None]:
+    """Último datapoint (valor %, timestamp ms) de una métrica CES de una ECS.
+
+    Con fallback: si la ventana principal (~5 min) viene vacía, se consulta la
+    ventana anterior. Las VMs SIN agente reportan cpu_util cada 5 min, y ese
+    datapoint puede caer apenas fuera de la ventana — sin esto la tarjeta
+    mostraría "s/ datos" aunque CES tenga el dato.
+    """
+    now = int(time.time() * 1000)
+    points = _ces_window(sess, instance_id, metric_name, now - CES_WINDOW_MS + 1000, now)
+    if not points and fallback:
+        points = _ces_window(
+            sess, instance_id, metric_name,
+            now - 2 * CES_WINDOW_MS + 2000,
+            now - CES_WINDOW_MS + 1000,
+        )
     if not points:
         return None, None
     ts, val = max(points, key=lambda x: x[0])
@@ -344,9 +361,9 @@ def _fetch_metrics(sess: Session, ecs_list: list[dict]) -> None:
     active = [e for e in ecs_list if e["status"] == "ACTIVE"]
 
     def work(item):
-        cpu, ts = _query_metric(sess, item["id"], ECS_METRICS["cpu"])
+        cpu, ts = _query_metric(sess, item["id"], ECS_METRICS["cpu"], fallback=True)
         item["cpu_pct"], item["metric_ts"] = cpu, ts
-        if cpu is None:  # sin cpu_util no hay agente/base: evitamos otra llamada
+        if cpu is None:  # sin cpu_util no hay monitoreo base: evitamos otra llamada
             item["mem_pct"] = None
             return
         mem, _ = _query_metric(sess, item["id"], ECS_METRICS["mem"])
