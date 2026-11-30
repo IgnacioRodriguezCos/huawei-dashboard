@@ -68,15 +68,6 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   select.region-sel{width:auto;padding:5px 26px 5px 10px;font-size:12px;font-weight:600;color:var(--red);background:var(--red-soft);border-color:rgba(239,68,68,.3);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23ef4444' fill='none' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
 
-  /* ---------- summary ---------- */
-  .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:14px 0 12px}
-  .sum-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:11px 12px;cursor:pointer}
-  .sum-card.sel{border-color:rgba(239,68,68,.45);box-shadow:0 0 0 3px var(--red-soft)}
-  .sum-card .lbl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-  .sum-card .num{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:3px}
-  .sum-card .det{font-size:11px;color:var(--faint)}
-  .num.ok{color:var(--ok)} .num.warn{color:var(--warn)} .num.err{color:var(--err)}
-
   /* ---------- tabs ---------- */
   .tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;margin-bottom:13px}
   .tabs button{flex:1;padding:9px 4px;border-radius:9px;color:var(--muted);font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px}
@@ -173,8 +164,6 @@
         <button class="icon-btn" id="btn-logout" aria-label="Cerrar sesión"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
       </div>
     </header>
-
-    <div class="summary" id="summary"></div>
 
     <div class="tabs" id="tabs">
       <button data-tab="ecs" class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/></svg>Servidores <span class="badge" id="badge-ecs"></span></button>
@@ -308,7 +297,6 @@ function setTab(tab) {
   S.tab = tab; localStorage.setItem("hd_tab", tab);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll(".section").forEach(s => s.classList.toggle("on", s.id === "sec-" + tab));
-  document.querySelectorAll(".sum-card").forEach(c => c.classList.toggle("sel", c.dataset.tab === tab));
 }
 function setAuto(on) {
   S.auto = on; localStorage.setItem("hd_auto", on ? "1" : "0");
@@ -334,15 +322,6 @@ function render(d) {
   const ecsAlert = ecs.filter(e => e.status !== "ACTIVE" || (e.cpu_pct != null && e.cpu_pct >= 85) || (e.mem_pct != null && e.mem_pct >= 85)).length;
   const rdsAlert = rds.filter(x => !["ACTIVE"].includes((x.status || "").toUpperCase())).length;
   const vpnDown = vpn.filter(x => !["ACTIVE", "NORMAL"].includes((x.status || "").toUpperCase())).length;
-  const numCls = (n) => n === 0 ? "ok" : "err";
-  $("summary").innerHTML = `
-    <div class="sum-card" data-tab="ecs"><div class="lbl"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></svg>Servidores</div>
-      <div class="num ${numCls(ecsAlert)}">${ecs.length}</div><div class="det">${ecsAlert ? ecsAlert + " con alerta(s)" : "todas OK"}</div></div>
-    <div class="sum-card" data-tab="rds"><div class="lbl"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/></svg>Bases de datos</div>
-      <div class="num ${numCls(rdsAlert)}">${rds.length}</div><div class="det">${rdsAlert ? rdsAlert + " con alerta(s)" : "todas OK"}</div></div>
-    <div class="sum-card" data-tab="vpn"><div class="lbl"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="M12 2l8 4v5c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V6l8-4z"/></svg>VPN</div>
-      <div class="num ${numCls(vpnDown)}">${vpn.length}</div><div class="det">${vpnDown ? vpnDown + " caída(s)" : "todas OK"}</div></div>`;
-  document.querySelectorAll(".sum-card").forEach(c => c.onclick = () => setTab(c.dataset.tab));
   $("badge-ecs").textContent = ecsAlert || ""; $("badge-rds").textContent = rdsAlert || ""; $("badge-vpn").textContent = vpnDown || "";
   renderEcs(d); renderRds(d); renderVpn(d);
   const dur = d.duration_ms != null ? ` · ${d.duration_ms} ms` : "";
